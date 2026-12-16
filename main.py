@@ -27,8 +27,18 @@ def main() -> int:
     if not os.path.isfile(source):
         print(f"missing picture: {source}", file=sys.stderr)
         return 1
+    size = os.path.getsize(source)
+    if size == 0 or size >= 1024 * 1024:
+        print(
+            f"picture must be non-empty and under 1 MiB, got {size} bytes: {source}",
+            file=sys.stderr,
+        )
+        return 1
     os.makedirs("/output", exist_ok=True)
-    shutil.copyfile(source, "/output/entry.png")
+    # Write atomically so a partial copy can never be read as the entry.
+    tmp = "/output/.entry.png.tmp"
+    shutil.copyfile(source, tmp)
+    os.replace(tmp, "/output/entry.png")
     print("wrote /output/entry.png (1024x1024 picture)")
     return 0
 
